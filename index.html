@@ -146,10 +146,8 @@
 
             <!-- Sidebar Footer -->
             <div class="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 text-xs text-slate-500 dark:text-slate-400 flex flex-col space-y-0.5">
-                <span class="flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
-                    <i class="fa-solid fa-compass text-teal-500"></i> 生技導覽門戶
-                </span>
-                <span class="text-[10px] text-slate-400 pl-5">Co-developed with Gemini Canvas</span>
+                <span class="font-semibold text-slate-700 dark:text-slate-300">生技導覽門戶</span>
+                <span class="text-[10px] text-slate-400">Co-developed with Gemini Canvas</span>
             </div>
         </aside>
 
@@ -178,7 +176,7 @@
                     </button>
 
                     <div class="flex items-center space-x-2">
-                        <span id="activeSheetIcon" class="p-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400">
+                        <span id="activeSheetIcon" class="p-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center">
                             <i class="fa-solid fa-archway"></i>
                         </span>
                         <div>
@@ -413,6 +411,29 @@
             `;
         }
 
+        // Distinct Category Icons Helper
+        function getCategoryIconHtml(sheetName, idx, extraClass = '') {
+            if (sheetName.includes("日文產學研") || sheetName.includes("產學研")) {
+                return `<i class="fa-solid fa-language ${extraClass}"></i>`;
+            }
+            if (sheetName.includes("日本")) return `<i class="fa-solid fa-torii-gate ${extraClass}"></i>`;
+            if (sheetName.includes("學習")) return `<i class="fa-solid fa-graduation-cap ${extraClass}"></i>`;
+            if (sheetName.includes("工具") || sheetName.includes("資料庫")) return `<i class="fa-solid fa-database ${extraClass}"></i>`;
+            if (sheetName.includes("職涯")) return `<i class="fa-solid fa-briefcase ${extraClass}"></i>`;
+            if (sheetName.includes("留學")) return `<i class="fa-solid fa-plane-departure ${extraClass}"></i>`;
+            if (sheetName.includes("生技資訊") || sheetName.includes("資源")) return `<i class="fa-solid fa-dna ${extraClass}"></i>`;
+
+            const defaultIcons = [
+                "fa-solid fa-dna",
+                "fa-solid fa-database",
+                "fa-solid fa-graduation-cap",
+                "fa-solid fa-briefcase",
+                "fa-solid fa-plane-departure",
+                "fa-solid fa-torii-gate"
+            ];
+            return `<i class="${defaultIcons[idx % defaultIcons.length]} ${extraClass}"></i>`;
+        }
+
         // Short Concise Introductions for each Sheet Category
         const SHEET_SUMMARIES = {
             "生技資訊資源": "收錄臺灣與國際生技科普媒體、官方產業策進會、生技人才交流平台與專業討論社群。",
@@ -582,25 +603,6 @@
             renderCurrentView();
         }
 
-        function getSheetIcon(sheetName, idx) {
-            const icons = [
-                "fa-solid fa-dna",
-                "fa-solid fa-database",
-                "fa-solid fa-graduation-cap",
-                "fa-solid fa-briefcase",
-                "fa-solid fa-plane-departure",
-                "fa-solid fa-torii-gate",
-                "fa-solid fa-microscope"
-            ];
-            if (sheetName.includes("資源")) return "fa-solid fa-dna";
-            if (sheetName.includes("工具") || sheetName.includes("資料庫")) return "fa-solid fa-database";
-            if (sheetName.includes("學習")) return "fa-solid fa-graduation-cap";
-            if (sheetName.includes("職涯")) return "fa-solid fa-briefcase";
-            if (sheetName.includes("留學")) return "fa-solid fa-plane-departure";
-            if (sheetName.includes("日本") || sheetName.includes("日文")) return "fa-solid fa-torii-gate";
-            return icons[idx % icons.length];
-        }
-
         function renderSidebarSheets() {
             const menu = document.getElementById('sheetMenu');
             if (!menu) return;
@@ -634,8 +636,8 @@
             // Sheet Buttons List
             Object.keys(sheetsData).forEach((sheetName, idx) => {
                 const count = sheetsData[sheetName].length;
-                const iconClass = getSheetIcon(sheetName, idx);
                 const isSelected = activeSheet === sheetName;
+                const iconHtml = getCategoryIconHtml(sheetName, idx, isSelected ? 'text-white' : 'text-slate-400 dark:text-slate-500');
 
                 const btn = document.createElement('button');
                 btn.className = `w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all ${
@@ -647,7 +649,7 @@
 
                 btn.innerHTML = `
                     <div class="flex items-center space-x-2.5 truncate text-left">
-                        <i class="${iconClass} ${isSelected ? 'text-white' : 'text-slate-400 dark:text-slate-500'} shrink-0"></i>
+                        ${iconHtml}
                         ${getCategoryTitleHtml(sheetName, isSelected)}
                     </div>
                     <span class="text-[10px] px-1.5 py-0.5 rounded-full ml-1 shrink-0 ${
@@ -672,6 +674,7 @@
             const backBtn = document.getElementById('backBtn');
             const titleContainer = document.getElementById('activeSheetTitle');
             const subtitleContainer = document.getElementById('activeSheetSubtitle');
+            const activeSheetIcon = document.getElementById('activeSheetIcon');
 
             if (activeSheet === 'OVERVIEW') {
                 if (backBtn) backBtn.classList.add('hidden');
@@ -679,6 +682,7 @@
                 document.getElementById('categoryDataSection').classList.add('hidden');
                 titleContainer.innerHTML = `<div class="flex flex-col"><span class="font-bold text-base sm:text-lg">群島總覽</span><span class="text-xs text-slate-400 font-normal">Portal Overview</span></div>`;
                 subtitleContainer.innerText = "全方位探索各生技資訊主題、資料庫與相關資源";
+                if (activeSheetIcon) activeSheetIcon.innerHTML = `<i class="fa-solid fa-archway"></i>`;
                 renderOverviewIslandGrid();
             } else {
                 if (backBtn) backBtn.classList.remove('hidden');
@@ -687,6 +691,9 @@
                 const catObj = getCategoryObject(activeSheet);
                 titleContainer.innerHTML = `<div class="flex flex-col"><span class="font-bold text-base sm:text-lg">${catObj.zh}</span><span class="text-xs text-teal-600 dark:text-teal-400 font-medium">${catObj.en}</span></div>`;
                 subtitleContainer.innerText = `檢視 「${catObj.zh}」 中的完整生技資源與資訊列`;
+                if (activeSheetIcon) {
+                    activeSheetIcon.innerHTML = getCategoryIconHtml(activeSheet, 0);
+                }
                 renderCategoryItems();
             }
         }
@@ -698,7 +705,7 @@
 
             Object.keys(sheetsData).forEach((sheetName, idx) => {
                 const items = sheetsData[sheetName];
-                const iconClass = getSheetIcon(sheetName, idx);
+                const iconHtml = getCategoryIconHtml(sheetName, idx, '');
                 const summary = SHEET_SUMMARIES[sheetName] || "提供本主題領域之相關數據、資料庫與網路資源。";
 
                 const card = document.createElement('div');
@@ -709,8 +716,8 @@
                     <div>
                         <div class="flex items-start justify-between mb-2">
                             <div class="flex items-start space-x-2.5">
-                                <span class="p-2 rounded-lg bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 group-hover:scale-105 transition-transform mt-0.5">
-                                    <i class="${iconClass}"></i>
+                                <span class="p-2 rounded-lg bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 group-hover:scale-105 transition-transform mt-0.5 flex items-center justify-center">
+                                    ${iconHtml}
                                 </span>
                                 ${getCategoryTitleHtml(sheetName, false)}
                             </div>
@@ -983,6 +990,11 @@
 
             document.getElementById('modalTitle').innerText = title;
             document.getElementById('modalCategoryBadge').innerHTML = `${catObj.zh} · ${catObj.en}`;
+            
+            const modalIcon = document.getElementById('modalIcon');
+            if (modalIcon) {
+                modalIcon.innerHTML = getCategoryIconHtml(item['類型'] || activeSheet, 0);
+            }
 
             const modalBody = document.getElementById('modalBody');
             modalBody.innerHTML = '';
