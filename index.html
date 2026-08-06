@@ -102,6 +102,11 @@
 
         <!-- Actions & Tools -->
         <div class="flex items-center space-x-2">
+            <!-- Refresh Button -->
+            <button id="refreshDataBtn" title="重新讀取雲端資料" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all flex items-center space-x-1">
+                <i class="fa-solid fa-rotate text-sm"></i>
+                <span class="text-xs font-medium hidden md:inline">重新讀取</span>
+            </button>
             <!-- Dark / Light Toggle -->
             <button id="themeToggleBtn" title="切換深色/淺色模式" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">
                 <i class="fa-solid fa-moon dark:hidden text-sm"></i>
@@ -381,7 +386,7 @@
     <script>
         const DEFAULT_GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/1S1aK4qzf0UXjaVm-dQZJKf8soHiRCgsVJ1IegZkxfMs/edit?usp=sharing";
 
-        // Category Bilingual Title Mapping (Separated into zh and en for 2-line rendering)
+        // Category Bilingual Title Mapping
         const CATEGORY_BILINGUAL_MAP = {
             "生技資訊資源": { zh: "生技資訊資源", en: "Biotech Information Resources" },
             "工具_資料庫": { zh: "工具 & 資料庫", en: "Tools & Databases" },
@@ -395,11 +400,6 @@
 
         function getCategoryObject(sheetName) {
             return CATEGORY_BILINGUAL_MAP[sheetName] || { zh: sheetName, en: "Biotech Category" };
-        }
-
-        function getCategoryDisplayName(sheetName) {
-            const cat = getCategoryObject(sheetName);
-            return `${cat.zh} | ${cat.en}`;
         }
 
         function getCategoryTitleHtml(sheetName, isSelected = false) {
@@ -424,43 +424,43 @@
             "日文產學研資源": "整合 CiNii 日本學術情報檢索、JGRAD 博士人才資料庫等產學研機構與學術資源。"
         };
 
-        // Default Fallback Sheets Dataset across all 7 categories
+        // Default Fallback Sheets Dataset across all 7 categories (4 Standard Columns: 名稱, 連結網址, 類型, 備註)
         const DEFAULT_SHEETS_DATA = {
             "生技資訊資源": [
-                { "資源名稱": "The Investigator Taiwan 台灣生物科學研發策進社群", "連結網址": "https://www.facebook.com/investigator.tw", "主要領域": "科普", "類型": "粉專/網站", "備註": "台灣生物科學研發策進社群" },
-                { "資源名稱": "生策會", "連結網址": "https://ibmi.taiwan-healthcare.org/", "主要領域": "產業", "類型": "粉專/網站", "備註": "國家生技醫療產業策進會" },
-                { "資源名稱": "Microbiota Go ! 微生物群研究同好會", "連結網址": "https://www.facebook.com/groups/380706828947291/", "主要領域": "社團", "類型": "社團", "備註": "微生物群研究社群" },
-                { "資源名稱": "iBiology", "連結網址": "https://www.ibiology.org/", "主要領域": "英文", "類型": "英文資源", "備註": "國際生技開放講座" },
-                { "資源名稱": "阿簡的生物筆記", "連結網址": "https://a-chien.blogspot.com/", "主要領域": "網站型", "類型": "網站型", "備註": "生物教學與科普" },
-                { "資源名稱": "BioGroup 生技人才交流平台", "連結網址": "https://twbiogroup.org/biogroups.aspx", "主要領域": "生技社群", "類型": "社群平台", "備註": "生技人才交流與職涯" }
+                { "名稱": "The Investigator Taiwan 台灣生物科學研發策進社群", "連結網址": "https://www.facebook.com/investigator.tw", "類型": "科普", "備註": "台灣生物科學研發策進社群" },
+                { "名稱": "生策會", "連結網址": "https://ibmi.taiwan-healthcare.org/", "類型": "產業", "備註": "國家生技醫療產業策進會" },
+                { "名稱": "Microbiota Go ! 微生物群研究同好會", "連結網址": "https://www.facebook.com/groups/380706828947291/", "類型": "社團", "備註": "微生物群研究社群" },
+                { "名稱": "iBiology", "連結網址": "https://www.ibiology.org/", "類型": "英文資源", "備註": "國際生技開放講座" },
+                { "名稱": "阿簡的生物筆記", "連結網址": "https://a-chien.blogspot.com/", "類型": "網站型", "備註": "生物教學與科普" },
+                { "名稱": "BioGroup 生技人才交流平台", "連結網址": "https://twbiogroup.org/biogroups.aspx", "類型": "生技社群", "備註": "生技人才交流與職涯" }
             ],
             "工具_資料庫": [
-                { "資源名稱": "Citefast", "連結網址": "https://www.citefast.com/", "類型": "文獻引用", "備註": "Fast and free citation generator" },
-                { "資源名稱": "Zotero", "連結網址": "https://www.zotero.org/", "類型": "文獻管理", "備註": "免費開源文獻管理工具軟體" },
-                { "資源名稱": "Sci-Hub", "連結網址": "https://sci-hub.se/", "類型": "文獻查詢&下載", "備註": "學術論文檢索與開放存取平台" }
+                { "名稱": "Citefast", "連結網址": "https://www.citefast.com/", "類型": "文獻引用", "備註": "Fast and free citation generator" },
+                { "名稱": "Zotero", "連結網址": "https://www.zotero.org/", "類型": "文獻管理", "備註": "免費開源文獻管理工具軟體" },
+                { "名稱": "Sci-Hub", "連結網址": "https://sci-hub.se/", "類型": "文獻查詢&下載", "備註": "學術論文檢索與開放存取平台" }
             ],
             "學習資源": [
-                { "資源名稱": "演算法筆記", "連結網址": "https://web.ntnu.edu.tw/~algo/", "類型": "Algorithm", "備註": "資工演算法學習資源" },
-                { "資源名稱": "Second Round - 初學者寫給初學者的演算法教學", "連結網址": "http://alrightchiu.github.io/SecondRound/", "類型": "Algorithm", "備註": "演算法基礎教學" },
-                { "資源名稱": "陈巍学基因", "連結網址": "https://www.youtube.com/playlist?list=PLMYiAoWjBNaGoSO4yccbHNvsN5R3sKWdQ", "類型": "Bioinformatics", "備註": "基因組學與生物資訊教學影片" }
+                { "名稱": "演算法筆記", "連結網址": "https://web.ntnu.edu.tw/~algo/", "類型": "Algorithm", "備註": "資工演算法學習資源" },
+                { "名稱": "Second Round - 初學者寫給初學者的演算法教學", "連結網址": "http://alrightchiu.github.io/SecondRound/", "類型": "Algorithm", "備註": "演算法基礎教學" },
+                { "名稱": "陈巍学基因", "連結網址": "https://www.youtube.com/playlist?list=PLMYiAoWjBNaGoSO4yccbHNvsN5R3sKWdQ", "類型": "Bioinformatics", "備註": "基因組學與生物資訊教學影片" }
             ],
             "職涯發展資訊": [
-                { "資源名稱": "Cell Career Network", "連結網址": "https://careers.cell.com/", "類型": "生物", "地區": "國際", "備註": "Cell 期刊生技求職網" },
-                { "資源名稱": "Nature Careers", "連結網址": "https://www.nature.com/naturecareers", "類型": "跨領域", "地區": "國際", "備註": "Nature 科學與生技職涯" },
-                { "資源名稱": "Science Careers", "連結網址": "https://jobs.sciencecareers.org/", "類型": "跨領域", "地區": "國際", "備註": "Science 雜誌國際求職網" }
+                { "名稱": "Cell Career Network", "連結網址": "https://careers.cell.com/", "類型": "生物", "地區": "國際", "備註": "Cell 期刊生技求職網" },
+                { "名稱": "Nature Careers", "連結網址": "https://www.nature.com/naturecareers", "類型": "跨領域", "地區": "國際", "備註": "Nature 科學與生技職涯" },
+                { "名稱": "Science Careers", "連結網址": "https://jobs.sciencecareers.org/", "類型": "跨領域", "地區": "國際", "備註": "Science 雜誌國際求職網" }
             ],
             "留學資訊": [
-                { "資源名稱": "AcademicProgramsOnline.org", "連結網址": "https://academicprogramsonline.org/ajo/jobs", "類型": "跨領域", "地區": "國際", "備註": "學術申請與留學職缺" },
-                { "資源名稱": "Taiwanese Biomedical Studyabroad Group (TBSG)", "連結網址": "https://www.facebook.com/groups/2631322187093896", "類型": "生物", "地區": "國際", "備註": "台灣生技海外留學社群" },
-                { "資源名稱": "日本留学情報サイト Study in Japan", "連結網址": "https://www.studyinjapan.go.jp/ja/", "類型": "跨領域", "地區": "日本", "備註": "日本官方留學指南" }
+                { "名稱": "AcademicProgramsOnline.org", "連結網址": "https://academicprogramsonline.org/ajo/jobs", "類型": "跨領域", "地區": "國際", "備註": "學術申請與留學職缺" },
+                { "名稱": "Taiwanese Biomedical Studyabroad Group (TBSG)", "連結網址": "https://www.facebook.com/groups/2631322187093896", "類型": "生物", "地區": "國際", "備註": "台灣生技海外留學社群" },
+                { "名稱": "日本留学情報サイト Study in Japan", "連結網址": "https://www.studyinjapan.go.jp/ja/", "類型": "跨領域", "地區": "日本", "備註": "日本官方留學指南" }
             ],
             "日本相關資訊": [
-                { "資源名稱": "Travel Japan (JNTO 日本觀光局)", "連結網址": "https://www.japan.travel/tw/tw/", "類型": "日本生活", "備註": "日本旅遊與生活官方指南" },
-                { "資源名稱": "日本打工度假＆留學網", "連結網址": "https://japanlifesupport.com/ch/index.html", "類型": "日本生活", "備註": "日本生活與留學支援" }
+                { "名稱": "Travel Japan (JNTO 日本觀光局)", "連結網址": "https://www.japan.travel/tw/tw/", "類型": "日本生活", "備註": "日本旅遊與生活官方指南" },
+                { "名稱": "日本打工度假＆留學網", "連結網址": "https://japanlifesupport.com/ch/index.html", "類型": "日本生活", "備註": "日本生活與留學支援" }
             ],
             "日文產學研資源": [
-                { "資源名稱": "CiNii（NII学術情報ナビゲータ）", "連結網址": "https://cir.nii.ac.jp/", "類型": "学術情報", "備註": "日本國立情報學研究所學術檢索" },
-                { "資源名稱": "JGRAD 博士人材データベース", "連結網址": "https://jgrad.nistep.go.jp/home.html", "類型": "学術情報", "備註": "日本科學技術與學術政策研究所博士資料庫" }
+                { "名稱": "CiNii（NII学術情報ナビゲータ）", "連結網址": "https://cir.nii.ac.jp/", "類型": "学術情報", "備註": "日本國立情報學研究所學術檢索" },
+                { "名稱": "JGRAD 博士人材データベース", "連結網址": "https://jgrad.nistep.go.jp/home.html", "類型": "学術情報", "備註": "日本科學技術與學術政策研究所博士資料庫" }
             ]
         };
 
@@ -494,7 +494,8 @@
                     const matches = sheetUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
                     if (matches && matches[1]) {
                         const sheetId = matches[1];
-                        exportUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=xlsx`;
+                        // Cache busting timestamp parameter
+                        exportUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=xlsx&_t=${Date.now()}`;
                     }
                 }
                 
@@ -505,10 +506,10 @@
                 if (typeof XLSX !== 'undefined') {
                     const workbook = XLSX.read(arrayBuffer, { type: 'array' });
                     parseWorkbook(workbook);
-                    showToast("已成功載入最新生技資訊群島資料", "success");
+                    showToast("已成功載入並重新整理最新生技資訊群島資料", "success");
                 }
             } catch (err) {
-                console.warn("使用預載預設資料", err);
+                console.warn("使用預載預設資料或載入失敗:", err);
                 renderSidebarSheets();
                 renderCurrentView();
             }
@@ -522,33 +523,7 @@
                 const rawJson = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
                 if (!rawJson || rawJson.length === 0) return;
 
-                if (sheetName.includes("生技資訊資源")) {
-                    const pairedItems = [];
-                    for (let r = 0; r < rawJson.length; r++) {
-                        const row = rawJson[r];
-                        if (!row) continue;
-                        for (let c = 0; c < row.length; c += 2) {
-                            const name = row[c] ? String(row[c]).trim() : "";
-                            const url = row[c+1] ? String(row[c+1]).trim() : "";
-                            if (name && name !== "名稱" && name !== "粉專/網站" && name !== "科普" && name !== "社團" && name !== "英文" && name !== "網站型" && name !== "生技社群" && name !== "其他領域") {
-                                if (url.startsWith("http://") || url.startsWith("https://")) {
-                                    pairedItems.push({
-                                        "資源名稱": name,
-                                        "連結網址": url,
-                                        "主要領域": "生技資訊社群",
-                                        "類型": "資訊資源",
-                                        "備註": ""
-                                    });
-                                }
-                            }
-                        }
-                    }
-                    if (pairedItems.length > 0) {
-                        newSheetsData[sheetName] = pairedItems;
-                        return;
-                    }
-                }
-
+                // Find header row containing '名稱' or '資源名稱'
                 let headerRowIndex = 0;
                 for (let r = 0; r < Math.min(rawJson.length, 5); r++) {
                     const row = rawJson[r];
@@ -565,18 +540,32 @@
                     const row = rawJson[r];
                     if (!row || row.length === 0) continue;
                     
-                    const obj = {};
+                    const rawObj = {};
                     let hasValidData = false;
                     
                     headers.forEach((h, colIdx) => {
                         if (!h) return;
                         const val = row[colIdx] !== undefined && row[colIdx] !== null ? String(row[colIdx]).trim() : "";
-                        obj[h] = val;
+                        rawObj[h] = val;
                         if (val && !h.includes("Unnamed")) hasValidData = true;
                     });
 
-                    if (hasValidData && (obj['名稱'] || obj['資源名稱'] || obj['連結網址'])) {
-                        items.push(obj);
+                    if (hasValidData && (rawObj['名稱'] || rawObj['資源名稱'] || rawObj['連結網址'])) {
+                        const name = rawObj['名稱'] || rawObj['資源名稱'] || '';
+                        const url = rawObj['連結網址'] || rawObj['網址'] || rawObj['URL'] || '';
+                        const type = rawObj['類型'] || rawObj['分類'] || rawObj['主要領域'] || '一般';
+                        const remark = rawObj['備註'] || rawObj['說明'] || '';
+                        const region = rawObj['地區'] || '';
+
+                        const item = {
+                            "名稱": name,
+                            "連結網址": url,
+                            "類型": type
+                        };
+                        if (region) item["地區"] = region;
+                        item["備註"] = remark;
+
+                        items.push(item);
                     }
                 }
 
@@ -757,7 +746,7 @@
             // Filter by selected Type
             if (activeTypeFilter !== "ALL") {
                 items = items.filter(item => {
-                    const typeVal = item['類型'] || item['主要領域'] || item['分類'] || '';
+                    const typeVal = item['類型'] || '';
                     return typeVal === activeTypeFilter;
                 });
             }
@@ -774,8 +763,8 @@
             const sortMode = document.getElementById('sortSelect')?.value || 'default';
             if (sortMode === 'name') {
                 items.sort((a, b) => {
-                    const nameA = a['資源名稱'] || a['名稱'] || a[Object.keys(a)[0]] || '';
-                    const nameB = b['資源名稱'] || b['名稱'] || b[Object.keys(b)[0]] || '';
+                    const nameA = a['名稱'] || '';
+                    const nameB = b['名稱'] || '';
                     return nameA.localeCompare(nameB, 'zh-TW');
                 });
             }
@@ -818,7 +807,7 @@
             let hasTypes = false;
 
             allSheetItems.forEach(item => {
-                const typeVal = item['類型'] || item['主要領域'] || item['分類'] || '';
+                const typeVal = item['類型'] || '';
                 if (typeVal) {
                     typeCounts[typeVal] = (typeCounts[typeVal] || 0) + 1;
                     hasTypes = true;
@@ -848,7 +837,7 @@
             `;
             container.appendChild(allBtn);
 
-            // Buttons for each Type/Category tag
+            // Buttons for each Type tag
             Object.keys(typeCounts).forEach(typeKey => {
                 const count = typeCounts[typeKey];
                 const isSelected = activeTypeFilter === typeKey;
@@ -877,10 +866,10 @@
             container.innerHTML = '';
 
             items.forEach(item => {
-                const title = item['資源名稱'] || item['名稱'] || item[Object.keys(item)[0]] || '未命名項目';
-                const domain = item['主要領域'] || item['類型'] || item['分類'] || activeSheet;
-                const desc = item['備註'] || item['說明'] || item['詳細描述'] || '';
-                const url = item['網址'] || item['連結網址'] || item['URL'] || '#';
+                const title = item['名稱'] || '未命名項目';
+                const domain = item['類型'] || activeSheet;
+                const desc = item['備註'] || item['說明'] || '';
+                const url = item['連結網址'] || item['網址'] || item['URL'] || '#';
                 const region = item['地區'] || '';
 
                 const card = document.createElement('div');
@@ -988,9 +977,9 @@
 
         function openDetailModal(item) {
             const modal = document.getElementById('detailModal');
-            const title = item['資源名稱'] || item['名稱'] || item[Object.keys(item)[0]] || '細節資訊';
-            const catObj = getCategoryObject(item['主要領域'] || item['類型'] || activeSheet);
-            const url = item['網址'] || item['連結網址'] || item['URL'] || '#';
+            const title = item['名稱'] || '細節資訊';
+            const catObj = getCategoryObject(item['類型'] || activeSheet);
+            const url = item['連結網址'] || '#';
 
             document.getElementById('modalTitle').innerText = title;
             document.getElementById('modalCategoryBadge').innerHTML = `${catObj.zh} · ${catObj.en}`;
@@ -1050,6 +1039,11 @@
         }
 
         function setupEventListeners() {
+            // Refresh Button
+            document.getElementById('refreshDataBtn')?.addEventListener('click', () => {
+                fetchGoogleSheetData(DEFAULT_GOOGLE_SHEET_URL);
+            });
+
             // Back button
             document.getElementById('backBtn')?.addEventListener('click', () => {
                 if (navigationHistory.length > 0) {
