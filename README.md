@@ -6,3 +6,5 @@
 * 留學資訊 | Study Abroad Resources
 * 日本相關資訊 | Japan-related Information
 * 日文產學研資源 | Japanese Industry-Academic-Research Resources
+
+Link:  https://kc-lan.github.io/BiotechInfoArchipelago/
