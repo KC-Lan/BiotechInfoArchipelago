@@ -395,76 +395,69 @@
         <span id="toastMessage">已更新數據</span>
     </div>
 
-    <!-- Cloud Real-time Visitor Counter Integration -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc, updateDoc, increment, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
+    <!-- Visitor Counter Integration (Plan A: CounterAPI with Session Guard & Fallback) -->
+    <script>
         async function initVisitorCounter() {
             const countElem = document.getElementById('visitorCountDisplay');
             const mobileCountElem = document.getElementById('visitorCountDisplayMobile');
             
             const updateUI = (val) => {
-                const formatted = Number(val).toLocaleString();
+                const num = Number(val) || 1;
+                const formatted = num.toLocaleString();
                 if (countElem) countElem.innerText = formatted;
                 if (mobileCountElem) mobileCountElem.innerText = formatted;
             };
 
+            const namespace = 'biotech-archipelago-portal';
+            const key = 'visits';
+            const sessionKey = 'biotech_archipelago_has_counted';
+
             try {
-                if (typeof __firebase_config === 'undefined') {
-                    // 離線或無雲端設定時提供優雅的預設數值
-                    updateUI(1);
-                    return;
+                // 檢查此會話期間是否已經計數過，若有則僅讀取最新數字，不重複 +1
+                const hasCounted = sessionStorage.getItem(sessionKey);
+                const endpoint = hasCounted
+                    ? `https://api.counterapi.dev/v1/${namespace}/${key}`
+                    : `https://api.counterapi.dev/v1/${namespace}/${key}/up`;
+
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 4000); // 4秒超時防護
+
+                const res = await fetch(endpoint, { signal: controller.signal });
+                clearTimeout(timeoutId);
+
+                if (!res.ok) {
+                    // 若是初次讀取且尚未初始化計數器，發送 /up 建立初始值
+                    if (res.status === 404) {
+                        const initRes = await fetch(`https://api.counterapi.dev/v1/${namespace}/${key}/up`);
+                        const initData = await initRes.json();
+                        if (initData && typeof initData.count === 'number') {
+                            updateUI(initData.count);
+                            sessionStorage.setItem(sessionKey, 'true');
+                            return;
+                        }
+                    }
+                    throw new Error('計數伺服器請求未成功');
                 }
 
-                const firebaseConfig = JSON.parse(__firebase_config);
-                const app = initializeApp(firebaseConfig);
-                const auth = getAuth(app);
-                const db = getFirestore(app);
-                const appId = typeof __app_id !== 'undefined' ? __app_id : 'biotech-archipelago';
-
-                // 驗證登入
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
+                const data = await res.json();
+                if (data && typeof data.count === 'number') {
+                    updateUI(data.count);
+                    if (!hasCounted) {
+                        sessionStorage.setItem(sessionKey, 'true');
+                    }
                 } else {
-                    await signInAnonymously(auth);
+                    throw new Error('計數數據格式不符');
                 }
-
-                if (!auth.currentUser) return;
-
-                // 存取公共統計集合路徑
-                const counterDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'analytics', 'visitors');
-
-                // 累加來訪人次
-                try {
-                    const snap = await getDoc(counterDocRef);
-                    if (!snap.exists()) {
-                        await setDoc(counterDocRef, { totalVisits: 1, lastVisitedAt: new Date().toISOString() });
-                    } else {
-                        await updateDoc(counterDocRef, { 
-                            totalVisits: increment(1),
-                            lastVisitedAt: new Date().toISOString()
-                        });
-                    }
-                } catch (writeErr) {
-                    console.warn("來訪人次寫入提示:", writeErr);
-                }
-
-                // 即時同步最新造訪數字
-                onSnapshot(counterDocRef, (docSnap) => {
-                    if (docSnap.exists()) {
-                        const data = docSnap.data();
-                        updateUI(data.totalVisits || 1);
-                    }
-                }, (error) => {
-                    console.error("讀取來訪人次時發生錯誤:", error);
-                    updateUI(1);
-                });
-
             } catch (err) {
-                console.warn("統計模組初始化提示:", err);
-                updateUI(1);
+                console.warn('訪客計數模組提示 (方案 A 降級):', err);
+                // 容錯降級：若被 AdBlocker 阻擋或網路中斷，使用 localStorage 本地備份
+                let localCount = parseInt(localStorage.getItem('biotech_local_visits') || '1', 10);
+                if (!sessionStorage.getItem(sessionKey)) {
+                    localCount += 1;
+                    localStorage.setItem('biotech_local_visits', localCount);
+                    sessionStorage.setItem(sessionKey, 'true');
+                }
+                updateUI(localCount);
             }
         }
 
