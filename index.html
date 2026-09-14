@@ -102,6 +102,13 @@
 
         <!-- Actions & Tools -->
         <div class="flex items-center space-x-2">
+            <!-- Visitor Counter Badge -->
+            <div id="visitorBadge" class="hidden sm:flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 text-xs font-medium border border-slate-200/80 dark:border-slate-700/80" title="累積來訪人次">
+                <i class="fa-solid fa-eye text-blue-500 text-xs"></i>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">來訪人次</span>
+                <span id="visitorCountDisplay" class="font-bold text-blue-600 dark:text-blue-400 min-w-[20px] text-center">...</span>
+            </div>
+
             <!-- Refresh Button -->
             <button id="refreshDataBtn" title="重新讀取雲端資料" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all flex items-center space-x-1">
                 <i class="fa-solid fa-rotate text-sm"></i>
@@ -146,7 +153,12 @@
 
             <!-- Sidebar Footer -->
             <div class="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 text-xs text-slate-500 dark:text-slate-400 flex flex-col space-y-0.5">
-                <span class="font-semibold text-slate-700 dark:text-slate-300">生技導覽門戶</span>
+                <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-700 dark:text-slate-300">生技導覽門戶</span>
+                    <span class="text-[10px] text-slate-400 sm:hidden flex items-center">
+                        <i class="fa-solid fa-eye mr-1 text-blue-500"></i><span id="visitorCountDisplayMobile">...</span>
+                    </span>
+                </div>
                 <span class="text-[10px] text-slate-400">Co-developed with Gemini Canvas</span>
             </div>
         </aside>
@@ -382,6 +394,84 @@
         <i id="toastIcon" class="fa-solid fa-circle-check text-blue-400"></i>
         <span id="toastMessage">已更新數據</span>
     </div>
+
+    <!-- Cloud Real-time Visitor Counter Integration -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, increment, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        async function initVisitorCounter() {
+            const countElem = document.getElementById('visitorCountDisplay');
+            const mobileCountElem = document.getElementById('visitorCountDisplayMobile');
+            
+            const updateUI = (val) => {
+                const formatted = Number(val).toLocaleString();
+                if (countElem) countElem.innerText = formatted;
+                if (mobileCountElem) mobileCountElem.innerText = formatted;
+            };
+
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    // 離線或無雲端設定時提供優雅的預設數值
+                    updateUI(1);
+                    return;
+                }
+
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                const db = getFirestore(app);
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'biotech-archipelago';
+
+                // 驗證登入
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                if (!auth.currentUser) return;
+
+                // 存取公共統計集合路徑
+                const counterDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'analytics', 'visitors');
+
+                // 累加來訪人次
+                try {
+                    const snap = await getDoc(counterDocRef);
+                    if (!snap.exists()) {
+                        await setDoc(counterDocRef, { totalVisits: 1, lastVisitedAt: new Date().toISOString() });
+                    } else {
+                        await updateDoc(counterDocRef, { 
+                            totalVisits: increment(1),
+                            lastVisitedAt: new Date().toISOString()
+                        });
+                    }
+                } catch (writeErr) {
+                    console.warn("來訪人次寫入提示:", writeErr);
+                }
+
+                // 即時同步最新造訪數字
+                onSnapshot(counterDocRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        updateUI(data.totalVisits || 1);
+                    }
+                }, (error) => {
+                    console.error("讀取來訪人次時發生錯誤:", error);
+                    updateUI(1);
+                });
+
+            } catch (err) {
+                console.warn("統計模組初始化提示:", err);
+                updateUI(1);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initVisitorCounter();
+        });
+    </script>
 
     <script>
         const DEFAULT_GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/1S1aK4qzf0UXjaVm-dQZJKf8soHiRCgsVJ1IegZkxfMs/edit?usp=sharing";
